@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>Order Tracker </title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
@@ -20,6 +21,8 @@
             <button id="reload" class="secondary">Обновить</button>
           </div>
         </div>
+        <label for="page-size">Заказов на странице</label>
+        <select id="page-size"><option>3</option><option selected>6</option><option>9</option></select>
         <p id="status" class="status" role="status" aria-live="polite">
           Ожидание загрузки…
         </p>

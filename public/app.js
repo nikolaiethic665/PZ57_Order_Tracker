@@ -7,7 +7,9 @@ const next=document.querySelector('#next');
 const reload=document.querySelector('#reload');
 let currentPage=1;
 let totalPages=1;
-const pageSize=6;
+const pageSize = document.querySelector('#page-size');
+let appliedSize = Number(pageSize.value);
+let loading = false;
 function renderOrders(items){
   list.replaceChildren();
   for(const item of items){const card=document.createElement('article');card.className='item';
@@ -17,20 +19,45 @@ function renderOrders(items){
     card.append(badge,title,details);list.append(card);
   }
 }
-function updatePagination(){
-  // TODO 1: запишите номер текущей страницы и totalPages в pageLabel.
-  // TODO 2: отключите prev на первой странице, next — на последней.
+function updatePagination() {
+  pageLabel.textContent = `Страница ${currentPage} из ${totalPages}`;
+  prev.disabled = currentPage <= 1;
+  next.disabled = currentPage >= totalPages;
 }
-async function loadPage(page){
-  status.textContent='Загружаем страницу…';status.classList.remove('error');
-  prev.disabled=true;next.disabled=true;reload.disabled=true;
-  try{
-    // TODO 3: составьте URL /api/orders с параметрами page и limit=pageSize.
-    // TODO 4: вызовите fetch, проверьте response.ok и получите JSON.
-    // TODO 5: обновите currentPage, totalPages и total из ответа.
-    // TODO 6: вызовите renderOrders и updatePagination, обновите status.
-  }catch(error){status.textContent='Ошибка загрузки: '+error.message;status.classList.add('error');updatePagination();}
-  finally{reload.disabled=false;}
+
+async function loadPage(page) {
+  if (loading || page < 1) return;
+  loading = true;
+  status.textContent = 'Загружаем страницу…';
+  status.classList.remove('error');
+  prev.disabled = next.disabled = reload.disabled = pageSize.disabled = true;
+  try {
+    const query = new URLSearchParams({ page, limit: pageSize.value });
+    const response = await fetch('/api/orders?' + query);
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data.items)) throw new Error('Неверный формат списка');
+    currentPage = data.page;
+    totalPages = Math.max(1, data.totalPages);
+    appliedSize = Number(pageSize.value);
+    total.textContent = data.total;
+    renderOrders(data.items);
+    status.textContent = data.items.length
+      ? `Получено заказов на странице: ${data.items.length}`
+      : 'Заказов нет.';
+  } catch (error) {
+    status.textContent = 'Ошибка загрузки: ' + error.message;
+    status.classList.add('error');
+    pageSize.value = String(appliedSize);
+  } finally {
+    loading = false;
+    reload.disabled = pageSize.disabled = false;
+    updatePagination();
+  }
 }
-// TODO 7: обработайте клики prev, next и reload.
-// TODO 8: загрузите первую страницу.
+
+prev.addEventListener('click', () => loadPage(currentPage - 1));
+next.addEventListener('click', () => loadPage(currentPage + 1));
+reload.addEventListener('click', () => loadPage(currentPage));
+pageSize.addEventListener('change', () => loadPage(1));
+loadPage(1);
